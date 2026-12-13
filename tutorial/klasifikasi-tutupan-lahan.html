@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klasifikasi tutupan lahan Sentinel-2 dengan Random Forest di Earth Engine</title>
+<meta name="description" content="Tutorial klasifikasi tutupan lahan di Google Earth Engine: sampel latih, Random Forest, confusion matrix, dan cara mengukur akurasi. Kode siap tempel.">
+<link rel="canonical" href="https://gisandremotesensing.ai.id/tutorial/klasifikasi-tutupan-lahan.html">
+<link rel="stylesheet" href="/assets/style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle","headline":"Klasifikasi tutupan lahan Sentinel-2 dengan Random Forest di Earth Engine","inLanguage":"id","author":{"@type":"Person","name":"Mohammad Ardha","url":"https://mohammadardha.ai.id"},"mainEntityOfPage":"https://gisandremotesensing.ai.id/tutorial/klasifikasi-tutupan-lahan.html"}
+</script>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="brand" href="/">GIS &amp; Remote Sensing</a>
+  <ul>
+    <li><a href="/#tutorial">Tutorial</a></li>
+    <li><a href="/#mulai">Dari mana mulai</a></li>
+    <li><a href="https://mohammadardha.ai.id" target="_blank" rel="noopener">Situs penulis ↗</a></li>
+  </ul>
+</div></nav>
+
+<article class="article"><div class="wrap">
+  <p class="crumb"><a href="/">Beranda</a> / <a href="/tutorial/ndvi-sentinel-2.html">NDVI Sentinel-2</a> / Klasifikasi</p>
+  <h1>Klasifikasi tutupan lahan dengan Random Forest</h1>
+  <p class="meta">Menengah · Google Earth Engine · sekitar 40 menit</p>
+
+  <h2>Tujuan</h2>
+  <p>Menghasilkan peta tutupan lahan empat kelas — air, vegetasi rapat, lahan terbangun, dan lahan terbuka — untuk wilayah Jakarta dan sekitarnya, beserta <b>angka akurasi</b> yang bisa Anda pertanggungjawabkan.</p>
+  <p>Klasifikasi citra sering diajarkan sebagai satu tombol ajaib. Yang menentukan hasilnya justru hal yang tidak terlihat: bagaimana sampel latih dibuat, dan apakah sampel uji benar-benar terpisah.</p>
+
+  <h2>Langkah 1 — Komposit citra masukan</h2>
+  <p>Kita pakai enam band Sentinel-2 ditambah NDVI sebagai ciri tambahan, supaya kelas vegetasi lebih mudah dipisahkan.</p>
+
+<pre><code>var area = ee.Geometry.Rectangle([106.70, -6.35, 107.00, -6.05]);
+
+function maskAwan(img) {
+  var qa = img.select('QA60');
+  var awan = qa.bitwiseAnd(1 &lt;&lt; 10).neq(0)
+              .or(qa.bitwiseAnd(1 &lt;&lt; 11).neq(0));
+  return img.updateMask(awan.not()).divide(10000)
+            .copyProperties(img, img.propertyNames());
+}
+
+var komposit = ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')
+  .filterBounds(area)
+  .filterDate('2024-01-01', '2024-12-31')
+  .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 20))
+  .map(maskAwan)
+  .median()
+  .clip(area);
+
+var ciri = komposit
+  .select(['B2', 'B3', 'B4', 'B8', 'B11', 'B12'])
+  .addBands(komposit.normalizedDifference(['B8', 'B4']).rename('NDVI'));
+
+Map.centerObject(area, 11);
+Map.addLayer(ciri, {bands: ['B4', 'B3', 'B2'], min: 0, max: 0.25}, 'Komposit');</code></pre>
+
+  <h2>Langkah 2 — Sampel latih</h2>
+  <p>Di bawah ini hanya contoh kecil: dua poligon per kelas, 300 m. Untuk pekerjaan nyata, tambahkan 30–100 poligon per kelas dan sebar di seluruh area — bukan menumpuk di satu sudut.</p>
+
+<pre><code>// kelas: 0 air, 1 vegetasi rapat, 2 lahan terbangun, 3 lahan terbuka
+var sampel = ee.FeatureCollection([
+  ee.Feature(ee.Geometry.Point([106.80, -6.10]).buffer(300), {kelas: 0}),
+  ee.Feature(ee.Geometry.Point([106.95, -6.02]).buffer(300), {kelas: 0}),
+  ee.Feature(ee.Geometry.Point([106.79, -6.30]).buffer(300), {kelas: 1}),
+  ee.Feature(ee.Geometry.Point([106.90, -6.33]).buffer(300), {kelas: 1}),
+  ee.Feature(ee.Geometry.Point([106.83, -6.18]).buffer(300), {kelas: 2}),
+  ee.Feature(ee.Geometry.Point([106.87, -6.22]).buffer(300), {kelas: 2}),
+  ee.Feature(ee.Geometry.Point([106.75, -6.25]).buffer(300), {kelas: 3}),
+  ee.Feature(ee.Geometry.Point([106.93, -6.28]).buffer(300), {kelas: 3})
+]);
+
+// Ambil nilai piksel di dalam setiap poligon
+var latihPiksel = ciri.sampleRegions({
+  collection: sampel,
+  properties: ['kelas'],
+  scale: 10,
+  tileScale: 4
+});
+print('Jumlah piksel latih:', latihPiksel.size());</code></pre>
+
+  <h2>Langkah 3 — Pisahkan data latih dan uji</h2>
+  <p>Ini bagian yang paling sering dilewatkan. Kalau classifier diuji dengan data yang sama untuk melatihnya, akurasinya selalu terlihat bagus — dan tidak berarti apa-apa.</p>
+
+<pre><code>var denganAcak = latihPiksel.randomColumn('acak', 42);
+var latih = denganAcak.filter(ee.Filter.lt('acak', 0.7));
+var uji   = denganAcak.filter(ee.Filter.gte('acak', 0.7));
+
+var namaBand = ['B2', 'B3', 'B4', 'B8', 'B11', 'B12', 'NDVI'];
+var classifier = ee.Classifier.smileRandomForest(50)
+  .train({features: latih, classProperty: 'kelas', inputProperties: namaBand});</code></pre>
+
+  <h2>Langkah 4 — Klasifikasikan dan uji akurasi</h2>
+
+<pre><code>var klasifikasi = ciri.classify(classifier).rename('kelas');
+
+// Uji dengan data yang tidak dipakai melatih
+var hasilUji = uji.classify(classifier);
+var matriks = hasilUji.errorMatrix('kelas', 'classification');
+
+print('Confusion matrix:', matriks);
+print('Akurasi keseluruhan:', matriks.accuracy());
+print('Kappa:', matriks.kappa());
+
+Map.addLayer(klasifikasi, {
+  min: 0, max: 3,
+  palette: ['#2b6cb0', '#1a6b32', '#b0342c', '#c9b26a']
+}, 'Klasifikasi');</code></pre>
+
+  <h3>Cara membaca angkanya</h3>
+  <ul>
+    <li><b>Akurasi keseluruhan</b> — persentase piksel uji yang benar. Di bawah 0,80 untuk empat kelas biasanya berarti sampel latihnya kurang atau kelasnya tumpang tindih.</li>
+    <li><b>Kappa</b> — koreksi terhadap kebetulan. Di bawah 0,60 berarti peta belum layak dipakai untuk laporan.</li>
+    <li><b>Diagonal confusion matrix</b> — jumlah piksel yang benar per kelas. Lihat yang paling kecil: itu kelas yang paling sering tertukar.</li>
+    <li><b>Producer vs user accuracy</b> — bedanya penting: satu mengukur seberapa banyak objek kelas itu tertangkap, satu lagi seberapa bisa dipercaya peta ketika menyebut suatu piksel sebagai kelas itu.</li>
+  </ul>
+
+  <h2>Jebakan yang mahal</h2>
+  <div class="warn">
+    <p><b>Melatih dan menguji dengan sampel yang sama.</b> Akurasi 0,99 yang sering muncul di skripsi biasanya berasal dari sini. Pastikan <code>uji</code> benar-benar terpisah, seperti pada langkah 3.</p>
+  </div>
+  <div class="warn">
+    <p><b>Sampel latih tidak seimbang.</b> Kalau kelas "lahan terbangun" punya 10.000 piksel dan "air" hanya 200, classifier cenderung memenangkan kelas besar. Seimbangkan jumlah poligon antar kelas lebih dulu — itu cara paling langsung. <code>sampleRegions</code> mengambil semua piksel di dalam poligon, jadi poligon besar otomatis mendominasi; samakan luasnya.</p>
+  </div>
+  <div class="warn">
+    <p><b>Komposit median satu tahun menghapus perbedaan musim.</b> Sawah basah dan sawah kering bisa menyatu jadi satu kelas. Kalau musim penting, buat klasifikasi per musim atau tambahkan band dari bulan tertentu.</p>
+  </div>
+  <div class="warn">
+    <p><b>Sampel diambil dari piksel campuran.</b> Poligon 300 m di tepi jalan akan mencampur aspal dan vegetasi. Tempatkan sampel di dalam objek, bukan di batasnya.</p>
+  </div>
+
+  <h2>Kalau hasilnya harus dipakai orang lain</h2>
+  <ul>
+    <li>Simpan skema kelas dan jumlah sampel per kelas — itu bagian dari metode, bukan lampiran.</li>
+    <li>Laporkan akurasi keseluruhan dan Kappa, jangan hanya peta.</li>
+    <li>Sebutkan tanggal komposit dan ambang tutupan awan.</li>
+    <li>Simpan skripnya. Enam bulan lagi Anda akan lupa parameter apa yang dipakai.</li>
+  </ul>
+
+  <div class="next">
+    <a class="btn primary" href="/tutorial/ekspor-hasil.html">Lanjut: ekspor hasil ke Drive →</a>
+    <a class="btn" href="/tutorial/ndvi-sentinel-2.html">← Kembali ke NDVI</a>
+  </div>
+</div></article>
+
+<footer class="site"><div class="wrap">
+  <p>Ditulis oleh <a href="https://mohammadardha.ai.id" target="_blank" rel="noopener">Mohammad Ardha</a> · Pusat Riset Geoinformatika, BRIN</p>
+</div></footer>
+
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Belajar GIS &amp; Penginderaan Jauh — tutorial Google Earth Engine</title>
+<meta name="description" content="Tutorial praktis GIS dan penginderaan jauh: NDVI Sentinel-2, klasifikasi tutupan lahan, dan ekspor hasil di Google Earth Engine. Kode siap tempel, penjelasan singkat, ditulis oleh peneliti BRIN.">
+<link rel="canonical" href="https://gisandremotesensing.ai.id/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Belajar GIS &amp; Penginderaan Jauh">
+<meta property="og:description" content="Tutorial praktis Google Earth Engine: NDVI, klasifikasi tutupan lahan, ekspor hasil.">
+<meta property="og:url" content="https://gisandremotesensing.ai.id/">
+<link rel="stylesheet" href="/assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Belajar GIS & Penginderaan Jauh",
+  "url": "https://gisandremotesensing.ai.id/",
+  "inLanguage": "id",
+  "author": {
+    "@type": "Person",
+    "name": "Mohammad Ardha",
+    "url": "https://mohammadardha.ai.id",
+    "jobTitle": "Remote sensing and geoinformatics researcher",
+    "affiliation": { "@type": "Organization", "name": "National Research and Innovation Agency (BRIN)" }
+  }
+}
+</script>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="brand" href="/">GIS &amp; Remote Sensing</a>
+  <ul>
+    <li><a href="/#tutorial">Tutorial</a></li>
+    <li><a href="/#mulai">Dari mana mulai</a></li>
+    <li><a href="https://mohammadardha.ai.id" target="_blank" rel="noopener">Situs penulis ↗</a></li>
+  </ul>
+</div></nav>
+
+<header><div class="wrap">
+  <div class="eyebrow">Belajar sambil kerja</div>
+  <h1>GIS &amp; penginderaan jauh,<br>tanpa berputar-putar</h1>
+  <p class="lead">Tutorial singkat yang langsung bisa dijalankan: kode siap tempel untuk Google Earth Engine, penjelasan kenapa langkahnya begitu, dan jebakan yang biasanya bikin gagal.</p>
+  <div class="cta">
+    <a class="btn primary" href="/tutorial/ndvi-sentinel-2.html">Mulai dari NDVI Sentinel-2</a>
+    <a class="btn" href="#tutorial">Lihat semua tutorial</a>
+  </div>
+</div></header>
+
+<section id="untuk-siapa"><div class="wrap about">
+  <div>
+    <div class="kicker">Untuk siapa</div>
+    <h2>Situs ini untuk orang yang harus benar-benar mengerjakannya</h2>
+    <p>Mahasiswa yang skripsinya memakai citra satelit, staf dinas yang diminta membuat peta tutupan lahan, atau peneliti yang baru pindah dari ArcGIS ke komputasi awan. Yang dibutuhkan biasanya bukan teori panjang, tapi urutan langkah yang bekerja dan cara memeriksa hasilnya tidak salah.</p>
+    <p>Setiap tutorial di sini punya tiga bagian yang sama: <b>tujuan</b>, <b>kode</b>, dan <b>cara memeriksa hasilnya</b>. Kalau hasilnya tidak masuk akal, ada bagian jebakan yang menjelaskan penyebab paling umum.</p>
+  </div>
+  <ul class="facts">
+    <li><span>Platform</span>Google Earth Engine (JavaScript API)</li>
+    <li><span>Data</span>Sentinel-2, Landsat, data vektor</li>
+    <li><span>Bahasa</span>Indonesia, kode berbahasa Inggris</li>
+    <li><span>Penulis</span>Peneliti Pusat Riset Geoinformatika, BRIN</li>
+  </ul>
+</div></section>
+
+<section id="tutorial"><div class="wrap">
+  <div class="sec-head"><div><div class="kicker">Tutorial</div><h2>Mulai dari sini</h2></div></div>
+  <div class="grid">
+    <a class="card" href="/tutorial/ndvi-sentinel-2.html">
+      <span class="tag">Pemula</span>
+      <h3>NDVI Sentinel-2: dari citra mentah ke grafik</h3>
+      <p>Masking awan, hitung NDVI, lalu buat grafik rata-rata bulanan. Termasuk cara membaca hasil yang terlihat aneh.</p>
+    </a>
+    <a class="card" href="/tutorial/klasifikasi-tutupan-lahan.html">
+      <span class="tag">Menengah</span>
+      <h3>Klasifikasi tutupan lahan dengan Random Forest</h3>
+      <p>Buat sampel latih, latih classifier, klasifikasikan satu tahun citra, dan uji akurasinya dengan confusion matrix.</p>
+    </a>
+    <a class="card" href="/tutorial/ekspor-hasil.html">
+      <span class="tag">Wajib</span>
+      <h3>Ekspor hasil ke Drive dan Asset</h3>
+      <p>Simpan raster, tabel, dan hasil klasifikasi supaya bisa dipakai di QGIS, ArcGIS, atau diolah lagi di Python.</p>
+    </a>
+  </div>
+</div></section>
+
+<section id="mulai"><div class="wrap">
+  <div class="sec-head"><div><div class="kicker">Dari mana mulai</div><h2>Urutan yang masuk akal</h2></div></div>
+  <ul class="tutlist">
+    <li><b>1. Siapkan akun Earth Engine</b><span>Daftar di earthengine.google.com, lalu buka code.earthengine.google.com. Butuh akun Google dan alasan pemakaian yang jelas; persetujuan biasanya beberapa hari.</span></li>
+    <li><b>2. Kerjakan tutorial NDVI lebih dulu</b><span>Di situ ada semua mekanik dasar: memilih koleksi citra, memfilter tanggal dan area, masking awan, menghitung indeks, dan membuat grafik.</span></li>
+    <li><b>3. Baru masuk klasifikasi</b><span>Setelah paham cara memilih dan memfilter citra, klasifikasi hanya menambah dua hal: sampel latih dan classifier.</span></li>
+    <li><b>4. Biasakan mengukur akurasi</b><span>Peta klasifikasi tanpa angka akurasi tidak bisa dipertanggungjawabkan, terutama untuk laporan resmi.</span></li>
+  </ul>
+</div></section>
+
+<section id="penulis" style="border-top:0"><div class="wrap about">
+  <div>
+    <h2>Tentang penulis</h2>
+    <p>Saya peneliti di Pusat Riset Geoinformatika, BRIN. Pekerjaan sehari-hari memakai citra satelit untuk mengukur penurunan muka tanah, banjir, dan perubahan tutupan lahan — sebagian besar di Google Earth Engine.</p>
+    <p>Publikasi, studi kasus, dan aplikasi yang saya bangun ada di <a href="https://mohammadardha.ai.id" target="_blank" rel="noopener">mohammadardha.ai.id</a>.</p>
+  </div>
+  <div class="card">
+    <h3>Butuh tutorial tertentu?</h3>
+    <p>Kirim topik yang Anda butuhkan — kalau cukup sering diminta, saya tulis dan terbitkan di sini.</p>
+    <p style="margin-top:14px"><a href="https://mohammadardha.ai.id/#contact" target="_blank" rel="noopener">Hubungi saya →</a></p>
+  </div>
+</div></section>
+
+<footer class="site"><div class="wrap">
+  <p>Belajar GIS &amp; Penginderaan Jauh · ditulis oleh <a href="https://mohammadardha.ai.id" target="_blank" rel="noopener">Mohammad Ardha</a> · <a href="/sitemap.xml">sitemap</a></p>
+</div></footer>
+
+</body>
+</html>

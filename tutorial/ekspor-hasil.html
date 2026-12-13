@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ekspor hasil Earth Engine ke Google Drive dan Asset</title>
+<meta name="description" content="Cara ekspor raster, tabel CSV, dan hasil klasifikasi dari Google Earth Engine ke Google Drive atau Asset, plus kuota dan kesalahan yang sering muncul.">
+<link rel="canonical" href="https://gisandremotesensing.ai.id/tutorial/ekspor-hasil.html">
+<link rel="stylesheet" href="/assets/style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle","headline":"Ekspor hasil Earth Engine ke Google Drive dan Asset","inLanguage":"id","author":{"@type":"Person","name":"Mohammad Ardha","url":"https://mohammadardha.ai.id"},"mainEntityOfPage":"https://gisandremotesensing.ai.id/tutorial/ekspor-hasil.html"}
+</script>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="brand" href="/">GIS &amp; Remote Sensing</a>
+  <ul>
+    <li><a href="/#tutorial">Tutorial</a></li>
+    <li><a href="/#mulai">Dari mana mulai</a></li>
+    <li><a href="https://mohammadardha.ai.id" target="_blank" rel="noopener">Situs penulis ↗</a></li>
+  </ul>
+</div></nav>
+
+<article class="article"><div class="wrap">
+  <p class="crumb"><a href="/">Beranda</a> / <a href="/tutorial/klasifikasi-tutupan-lahan.html">Klasifikasi</a> / Ekspor</p>
+  <h1>Ekspor hasil ke Drive dan Asset</h1>
+  <p class="meta">Wajib · Google Earth Engine · sekitar 15 menit</p>
+
+  <h2>Tujuan</h2>
+  <p>Membawa hasil dari Earth Engine ke tempat yang bisa dipakai: QGIS, ArcGIS, Python, atau laporan Word. Tiga jenis ekspor yang perlu Anda kuasai — raster, tabel, dan aset.</p>
+
+  <div class="note"><b>Penting:</b> <code>Export</code> tidak langsung berjalan. Perintahnya hanya membuat tugas di tab <b>Tasks</b>, dan Anda harus menekan <b>Run</b> di sana. Banyak yang menutup tab dan mengira prosesnya gagal.</div>
+
+  <h2>1. Raster ke Google Drive</h2>
+  <p>Contoh: hasil klasifikasi tutupan lahan dari tutorial sebelumnya.</p>
+
+<pre><code>Export.image.toDrive({
+  image: klasifikasi.toByte(),          // toByte(): 4 kelas cukup 8-bit
+  description: 'klasifikasi_jakarta_2024',
+  folder: 'gee-ardha',                  // folder di Drive, dibuat otomatis
+  fileNamePrefix: 'klasifikasi_jakarta_2024',
+  region: area,
+  scale: 10,
+  crs: 'EPSG:32748',                    // UTM 48S, cocok untuk Jawa Barat
+  maxPixels: 1e13
+});</code></pre>
+
+  <ul>
+    <li><b><code>toByte()</code></b> memotong ukuran file drastis. Raster float 32-bit untuk data kelas adalah pemborosan.</li>
+    <li><b><code>crs</code></b> sebaiknya UTM, bukan <code>EPSG:4326</code>, kalau Anda akan menghitung luas. Dalam derajat, luas piksel tidak seragam.</li>
+    <li><b><code>region</code></b> wajib untuk potongan kecil. Tanpa itu, Earth Engine mengekspor seluruh footprint citra.</li>
+    <li><b><code>maxPixels</code></b> dinaikkan hanya kalau Anda yakin resolusi dan luasnya wajar.</li>
+  </ul>
+
+  <h2>2. Tabel ke Drive (CSV)</h2>
+  <p>Untuk grafik NDVI bulanan, atau nilai piksel di titik sampel:</p>
+
+<pre><code>Export.table.toDrive({
+  collection: seri,                     // FeatureCollection
+  description: 'ndvi_bulanan_2024',
+  folder: 'gee-ardha',
+  fileNamePrefix: 'ndvi_bulanan_2024',
+  fileFormat: 'CSV',
+  selectors: ['bulan', 'ndvi']           // kolom yang diekspor
+});</code></pre>
+
+  <p>Kalau yang ingin diekspor adalah geometri (hasil digitasi, batas kelas), pakai <code>fileFormat: 'GeoJSON'</code> atau <code>'KML'</code>. <code>selectors</code> berguna untuk membuang kolom sistem seperti <code>system:index</code> yang tidak dibutuhkan.</p>
+
+  <h2>3. Raster ke Asset (untuk dipakai lagi)</h2>
+  <p>Kalau hasilnya akan dijadikan masukan analisis berikutnya, simpan sebagai aset — bukan ke Drive. Aset tinggal di dalam Earth Engine, jadi tidak perlu diunggah ulang.</p>
+
+<pre><code>Export.image.toAsset({
+  image: klasifikasi.toByte(),
+  description: 'klasifikasi_jakarta_2024_asset',
+  assetId: 'users/mohammadardha/klasifikasi_jakarta_2024',
+  region: area,
+  scale: 10,
+  maxPixels: 1e13
+});</code></pre>
+
+  <p>Setelah selesai, aset bisa dipanggil langsung:</p>
+
+<pre><code>var ulang = ee.Image('users/mohammadardha/klasifikasi_jakarta_2024');</code></pre>
+
+  <h2>Cara memantau dan mengambil hasil</h2>
+  <ol>
+    <li>Klik tab <b>Tasks</b> di panel kanan editor Earth Engine.</li>
+    <li>Setiap <code>Export</code> muncul sebagai satu baris — tekan <b>Run</b>.</li>
+    <li>Tunggu status berubah dari <em>Ready</em> ke <em>Running</em> lalu <em>Completed</em>. Untuk raster besar, ini bisa 10–60 menit.</li>
+    <li>Hasil Drive ada di folder yang Anda sebutkan (mis. <code>gee-ardha</code>), biasanya dengan nama file ditambah ID unik.</li>
+  </ol>
+
+  <h2>Kuota dan batas yang perlu diketahui</h2>
+  <ul>
+    <li><b>Ekspor harian</b> — ada batas jumlah dan ukuran per akun. Kalau menabrak batas, tugas gagal dengan pesan kuota, bukan error kode.</li>
+    <li><b>Ukuran per file</b> — file terlalu besar sebaiknya dipecah per kotak (<code>grid</code> atau per kabupaten).</li>
+    <li><b>Aset</b> — punya kuota terpisah untuk jumlah dan ukuran; bersihkan aset lama yang tidak dipakai.</li>
+    <li><b>Akun gratis vs berbayar</b> — batasnya berbeda. Untuk pekerjaan rutin yang besar, ini yang biasanya jadi alasan beralih.</li>
+  </ul>
+
+  <h2>Jebakan</h2>
+  <div class="warn">
+    <p><b>Tugas <em>Completed</em> tapi file tidak ada.</b> Cek folder Drive yang benar — <code>folder</code> membuat subfolder di dalam "My Drive", bukan di "Shared with me". Dan pastikan akun Earth Engine sama dengan akun Drive.</p>
+  </div>
+  <div class="warn">
+    <p><b>Raster hasil ekspor warnanya aneh di QGIS.</b> File GeoTIFF menyimpan nilai, bukan palet. Muat ulang dan set palet manual, atau ekspor juga <code>class_palette</code>-nya sebagai legenda.</p>
+  </div>
+  <div class="warn">
+    <p><b>"User memory limit exceeded".</b> Ini terjadi saat memproses, bukan saat ekspor. Turunkan resolusi ekspor, kecilkan <code>region</code>, atau tambahkan <code>tileScale: 4</code>.</p>
+  </div>
+  <div class="warn">
+    <p><b>Ekspor vektor dari FeatureCollection besar.</b> Di atas puluhan ribu fitur, bagi per batch. Ekspor satu tabel raksasa sering gagal tanpa pesan jelas.</p>
+  </div>
+
+  <h2>Kebiasaan yang menghemat waktu</h2>
+  <ul>
+    <li>Beri nama file dengan tanggal dan versi: <code>klasifikasi_jakarta_2024_v2</code>. Nanti Anda akan bersyukur.</li>
+    <li>Simpan skrip lengkap di Drive atau GitHub bersama hasilnya.</li>
+    <li>Untuk hasil yang akan dipakai lagi, pilih aset — bukan Drive.</li>
+  </ul>
+
+  <div class="next">
+    <a class="btn" href="/tutorial/ndvi-sentinel-2.html">← NDVI Sentinel-2</a>
+    <a class="btn" href="/tutorial/klasifikasi-tutupan-lahan.html">Klasifikasi tutupan lahan</a>
+    <a class="btn primary" href="https://mohammadardha.ai.id" target="_blank" rel="noopener">Lihat penerapannya di riset saya →</a>
+  </div>
+</div></article>
+
+<footer class="site"><div class="wrap">
+  <p>Ditulis oleh <a href="https://mohammadardha.ai.id" target="_blank" rel="noopener">Mohammad Ardha</a> · Pusat Riset Geoinformatika, BRIN</p>
+</div></footer>
+
+</body>
+</html>

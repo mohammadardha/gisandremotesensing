@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NDVI Sentinel-2 di Earth Engine: dari citra mentah ke grafik</title>
+<meta name="description" content="Tutorial NDVI Sentinel-2 di Google Earth Engine: filter citra, masking awan dengan QA60, komposit median, hitung NDVI, dan buat grafik bulanan. Kode siap tempel.">
+<link rel="canonical" href="https://gisandremotesensing.ai.id/tutorial/ndvi-sentinel-2.html">
+<link rel="stylesheet" href="/assets/style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle","headline":"NDVI Sentinel-2 di Earth Engine: dari citra mentah ke grafik","inLanguage":"id","author":{"@type":"Person","name":"Mohammad Ardha","url":"https://mohammadardha.ai.id"},"publisher":{"@type":"Person","name":"Mohammad Ardha"},"mainEntityOfPage":"https://gisandremotesensing.ai.id/tutorial/ndvi-sentinel-2.html"}
+</script>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="brand" href="/">GIS &amp; Remote Sensing</a>
+  <ul>
+    <li><a href="/#tutorial">Tutorial</a></li>
+    <li><a href="/#mulai">Dari mana mulai</a></li>
+    <li><a href="https://mohammadardha.ai.id" target="_blank" rel="noopener">Situs penulis ↗</a></li>
+  </ul>
+</div></nav>
+
+<article class="article"><div class="wrap">
+  <p class="crumb"><a href="/">Beranda</a> / Tutorial</p>
+  <h1>NDVI Sentinel-2: dari citra mentah ke grafik</h1>
+  <p class="meta">Pemula · Google Earth Engine · sekitar 20 menit</p>
+
+  <h2>Tujuan</h2>
+  <p>Di akhir tutorial ini Anda punya: satu peta NDVI Jakarta tahun 2024, dan satu grafik rata-rata NDVI per bulan. Lebih penting, Anda paham urutan empat langkah yang dipakai di hampir semua analisis citra: pilih koleksi, saring, bersihkan, hitung.</p>
+
+  <div class="note"><b>Sebelum mulai:</b> akun Earth Engine aktif dan Anda sudah bisa membuka <code>code.earthengine.google.com</code>. Kalau belum, daftar dulu — persetujuan biasanya butuh beberapa hari.</div>
+
+  <h2>Kode lengkap</h2>
+  <p>Tempel seluruh blok ini ke editor Earth Engine, lalu klik <b>Run</b>. Bagian di bawahnya menjelaskan tiap langkah.</p>
+
+<pre><code>// 1. Area kajian: titik pusat Jakarta, buffer 20 km
+var area = ee.Geometry.Point([106.8456, -6.2088]).buffer(20000);
+
+// 2. Koleksi Sentinel-2 Surface Reflectance, tahun 2024
+var s2 = ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')
+  .filterBounds(area)
+  .filterDate('2024-01-01', '2024-12-31')
+  .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 30));
+
+print('Jumlah scene:', s2.size());
+
+// 3. Masking awan dengan band QA60
+function maskAwan(img) {
+  var qa = img.select('QA60');
+  var awan = qa.bitwiseAnd(1 &lt;&lt; 10).neq(0)     // awan opak
+              .or(qa.bitwiseAnd(1 &lt;&lt; 11).neq(0)); // cirrus
+  return img.updateMask(awan.not())
+            .divide(10000)                       // reflectance skala 0-1
+            .copyProperties(img, img.propertyNames());
+}
+
+var s2bersih = s2.map(maskAwan);
+
+// 4. Komposit median: sisa awan dan bayangan ikut hilang
+var komposit = s2bersih.median().clip(area);
+
+// 5. NDVI = (NIR - Red) / (NIR + Red)
+var ndvi = komposit.normalizedDifference(['B8', 'B4']).rename('NDVI');
+
+Map.centerObject(area, 11);
+Map.addLayer(komposit, {bands: ['B4', 'B3', 'B2'], min: 0, max: 0.25}, 'Warna asli');
+Map.addLayer(ndvi, {
+  min: -0.2, max: 0.9,
+  palette: ['#3b2f2f', '#c9b26a', '#4f8f3f', '#12521e']
+}, 'NDVI');
+
+// 6. Grafik rata-rata NDVI per bulan
+var seri = ee.ImageCollection.fromImages(ee.List.sequence(1, 12).map(function (m) {
+  var citra = s2bersih.filter(ee.Filter.calendarRange(m, m, 'month'));
+  var img = citra.median().normalizedDifference(['B8', 'B4']).rename('NDVI');
+  var nilai = img.reduceRegion({
+    reducer: ee.Reducer.mean(),
+    geometry: area,
+    scale: 20,
+    maxPixels: 1e9,
+    bestEffort: true
+  });
+  return ee.Feature(null, {bulan: m, ndvi: nilai.get('NDVI')});
+}));
+
+print(ui.Chart.feature.byFeature(seri, 'bulan', ['ndvi'])
+  .setOptions({
+    title: 'Rata-rata NDVI bulanan, Jakarta 2024',
+    hAxis: {title: 'Bulan'},
+    vAxis: {title: 'NDVI', viewWindow: {min: 0, max: 1}},
+    legend: {position: 'none'}
+  }));</code></pre>
+
+  <h2>Kenapa langkahnya begitu</h2>
+
+  <h3>1. Selalu mulai dari area</h3>
+  <p><code>filterBounds(area)</code> membuat Earth Engine hanya mengambil citra yang menyentuh area Anda. Tanpa ini, satu <code>median()</code> global akan menghabiskan kuota komputasi dan tetap salah secara metode.</p>
+
+  <h3>2. <code>CLOUDY_PIXEL_PERCENTAGE</code> adalah saringan kasar</h3>
+  <p>Angka 30 berarti citra dengan lebih dari 30% piksel berawan dibuang. Ini memotong jumlah scene drastis, tapi tidak menghapus awan di dalam citra yang lolos. Karena itu langkah berikutnya tetap perlu.</p>
+
+  <h3>3. Masking memakai bit, bukan nilai</h3>
+  <p>Band <code>QA60</code> menyimpan beberapa informasi dalam satu angka. Bit ke-10 menandai awan opak, bit ke-11 cirrus. Karena itu dipakai operasi bitwise, bukan perbandingan biasa. Setelah di-mask, piksel awan menjadi <em>transparan</em> — dan operasi seperti <code>median()</code> otomatis mengabaikannya.</p>
+
+  <h3>4. Median lebih tahan gangguan daripada rata-rata</h3>
+  <p>Bayangan awan dan sisa aerosol masih lolos dari mask. Median dari banyak tanggal cenderung membuang nilai ekstrem itu, sedangkan <code>mean()</code> menyeretnya masuk.</p>
+
+  <h3>5. NDVI memakai kanal merah dan inframerah dekat</h3>
+  <p>Tanaman sehat memantulkan banyak inframerah dekat (B8) dan menyerap merah (B4), sehingga nilainya tinggi. Air dan aspal rendah. <code>normalizedDifference</code> sudah melakukan <code>(B8 − B4) / (B8 + B4)</code>; Anda tidak perlu menulis rumusnya sendiri.</p>
+
+  <h2>Cara memeriksa hasilnya tidak salah</h2>
+  <ul>
+    <li><b>Lihat histogram NDVI</b> di tab Console — kalau ada nilai di bawah −1 atau di atas 1, ada yang salah di input.</li>
+    <li><b>Bandingkan dengan citra asli</b>: dua layer di atas satu sama lain. Kawasan industri dan pelabuhan harus gelap, hutan kota dan sawah harus terang.</li>
+    <li><b>Cek jumlah scene</b>: kalau hanya 2–3, grafik bulanan akan bergerigi tajam — itu masalah data, bukan masalah iklim.</li>
+    <li><b>Perhatikan angka, bukan warna</b>: gradien warna bisa menipu. Baca nilai NDVI di beberapa titik dengan <code>Inspector</code>.</li>
+  </ul>
+
+  <h2>Jebakan yang paling sering terjadi</h2>
+  <div class="warn">
+    <p><b>Grafik bolong di bulan tertentu.</b> Biasanya musim hujan: hampir semua scene tertutup awan dan tersaring oleh <code>CLOUDY_PIXEL_PERCENTAGE</code>. Solusi: naikkan ambang ke 50–70 dan andalkan masking piksel, atau pakai rentang beberapa tahun.</p>
+  </div>
+  <div class="warn">
+    <p><b>Nilai NDVI terlihat wajar padahal skala belum dibagi 10000.</b> Ini normal — NDVI adalah rasio, jadi skala ikut terbagi. Tapi indeks lain (EVI, SAVI) dan tampilan warna asli akan salah. Tetap bagi dengan <code>divide(10000)</code> supaya konsisten.</p>
+  </div>
+  <div class="warn">
+    <p><b><code>reduceRegion</code> mengembalikan <code>null</code>.</b> Biasanya karena area terlalu kecil, semua piksel ter-mask, atau <code>scale</code> terlalu halus. Naikkan <code>scale</code> ke 20–30 dan pakai <code>bestEffort: true</code>.</p>
+  </div>
+  <div class="warn">
+    <p><b>Pakai <code>COPERNICUS/S2</code> (TOA), bukan <code>S2_SR_HARMONIZED</code>.</b> Koleksi lama itu sudah tidak menerima data baru sejak 2024, dan nilainya masih di atmosfer atas — NDVI-nya bias. Selalu pakai <code>S2_SR_HARMONIZED</code>.</p>
+  </div>
+
+  <h2>Mau lebih rapi?</h2>
+  <p>Untuk pekerjaan serius, ganti <code>QA60</code> dengan band <code>MSK_CLDPRB</code> (probabilitas awan) dan tambahkan masker bayangan. Untuk area kecil, hasilnya jauh lebih bersih daripada masker bit.</p>
+
+  <div class="next">
+    <a class="btn primary" href="/tutorial/klasifikasi-tutupan-lahan.html">Lanjut: klasifikasi tutupan lahan →</a>
+    <a class="btn" href="/tutorial/ekspor-hasil.html">Ekspor hasil ke Drive</a>
+  </div>
+</div></article>
+
+<footer class="site"><div class="wrap">
+  <p>Ditulis oleh <a href="https://mohammadardha.ai.id" target="_blank" rel="noopener">Mohammad Ardha</a> · Pusat Riset Geoinformatika, BRIN</p>
+</div></footer>
+
+</body>
+</html>
