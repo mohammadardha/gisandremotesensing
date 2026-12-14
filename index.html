@@ -5,7 +5,7 @@
 <meta name="google-site-verification" content="zhG63IQp_NMqlhfX68HdM22GNm46nLJGuG1TTtJSAu0">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Belajar GIS &amp; Penginderaan Jauh — tutorial Google Earth Engine</title>
-<meta name="description" content="Tutorial praktis GIS dan penginderaan jauh: NDVI Sentinel-2, klasifikasi tutupan lahan, dan ekspor hasil di Google Earth Engine. Kode siap tempel, penjelasan singkat, ditulis oleh peneliti BRIN.">
+<meta name="description" content="Tutorial praktis GIS dan penginderaan jauh: NDVI Sentinel-2, deteksi banjir Sentinel-1, klasifikasi tutupan lahan, dan ekspor hasil di Google Earth Engine. Kode siap tempel, penjelasan singkat, ditulis oleh peneliti BRIN.">
 <link rel="canonical" href="https://gisandremotesensing.ai.id/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Belajar GIS &amp; Penginderaan Jauh">
@@ -59,7 +59,7 @@
   </div>
   <ul class="facts">
     <li><span>Platform</span>Google Earth Engine (JavaScript API)</li>
-    <li><span>Data</span>Sentinel-2, Landsat, data vektor</li>
+    <li><span>Data</span>Sentinel-2, Sentinel-1, Landsat, data vektor</li>
     <li><span>Bahasa</span>Indonesia, kode berbahasa Inggris</li>
     <li><span>Penulis</span>Peneliti Pusat Riset Geoinformatika, BRIN</li>
   </ul>
@@ -72,6 +72,11 @@
       <span class="tag">Pemula</span>
       <h3>NDVI Sentinel-2: dari citra mentah ke grafik</h3>
       <p>Masking awan, hitung NDVI, lalu buat grafik rata-rata bulanan. Termasuk cara membaca hasil yang terlihat aneh.</p>
+    </a>
+    <a class="card" href="/tutorial/banjir-sentinel-1.html">
+      <span class="tag">Menengah</span>
+      <h3>Deteksi banjir Sentinel-1: radar menembus awan</h3>
+      <p>Selisih dua tanggal dalam desibel, ambang genangan, dan luas area terdampak. Termasuk kenapa sawah irigasi sering ikut tertandai.</p>
     </a>
     <a class="card" href="/tutorial/klasifikasi-tutupan-lahan.html">
       <span class="tag">Menengah</span>
@@ -91,8 +96,9 @@
   <ul class="tutlist">
     <li><b>1. Siapkan akun Earth Engine</b><span>Daftar di earthengine.google.com, lalu buka code.earthengine.google.com. Butuh akun Google dan alasan pemakaian yang jelas; persetujuan biasanya beberapa hari.</span></li>
     <li><b>2. Kerjakan tutorial NDVI lebih dulu</b><span>Di situ ada semua mekanik dasar: memilih koleksi citra, memfilter tanggal dan area, masking awan, menghitung indeks, dan membuat grafik.</span></li>
-    <li><b>3. Baru masuk klasifikasi</b><span>Setelah paham cara memilih dan memfilter citra, klasifikasi hanya menambah dua hal: sampel latih dan classifier.</span></li>
-    <li><b>4. Biasakan mengukur akurasi</b><span>Peta klasifikasi tanpa angka akurasi tidak bisa dipertanggungjawabkan, terutama untuk laporan resmi.</span></li>
+    <li><b>3. Coba radar untuk banjir</b><span>Kalau area Anda sering berawan, Sentinel-1 lebih masuk akal daripada optik. Mekaniknya tetap sama: pilih koleksi, saring tanggal, hitung selisih, beri ambang.</span></li>
+    <li><b>4. Baru masuk klasifikasi</b><span>Setelah paham cara memilih dan memfilter citra, klasifikasi hanya menambah dua hal: sampel latih dan classifier.</span></li>
+    <li><b>5. Biasakan mengukur akurasi</b><span>Peta klasifikasi tanpa angka akurasi tidak bisa dipertanggungjawabkan, terutama untuk laporan resmi.</span></li>
   </ul>
 </div></section>
 

@@ -123,3 +123,6 @@ footer.site a{color:var(--muted)}
 .video-file{padding-bottom:0;height:auto;background:#0b1216}
 .video video{display:block;width:100%;height:auto;background:#0b1216}
 .video-note{font-size:.9em;color:var(--muted,#8fa3a9);margin-top:10px}
+/* video vertikal 9:16 — jangan dilebarkan sampai penuh di layar besar */
+.video-portrait{max-width:400px;margin:22px auto;padding-bottom:0;height:auto}
+.video-portrait video{border-radius:12px}

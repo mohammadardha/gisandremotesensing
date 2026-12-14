@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deteksi banjir Sentinel-1 di Earth Engine: radar menembus awan</title>
+<meta name="description" content="Tutorial deteksi banjir dengan Sentinel-1 di Google Earth Engine: pilih scene radar, bandingkan dua tanggal, ambang selisih VV, dan hitung luas tergenang. Kode siap tempel.">
+<link rel="canonical" href="https://gisandremotesensing.ai.id/tutorial/banjir-sentinel-1.html">
+<link rel="stylesheet" href="/assets/style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle","headline":"Deteksi banjir Sentinel-1 di Earth Engine: radar menembus awan","inLanguage":"id","author":{"@type":"Person","name":"Mohammad Ardha","url":"https://mohammadardha.ai.id"},"publisher":{"@type":"Person","name":"Mohammad Ardha"},"mainEntityOfPage":"https://gisandremotesensing.ai.id/tutorial/banjir-sentinel-1.html"}
+</script>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="brand" href="/">GIS &amp; Remote Sensing</a>
+  <ul>
+    <li><a href="/#tutorial">Tutorial</a></li>
+    <li><a href="/#mulai">Dari mana mulai</a></li>
+    <li><a href="https://mohammadardha.ai.id" target="_blank" rel="noopener">Situs penulis ↗</a></li>
+  </ul>
+</div></nav>
+
+<article class="article"><div class="wrap">
+  <p class="crumb"><a href="/">Beranda</a> / Tutorial</p>
+  <h1>Deteksi banjir Sentinel-1: radar menembus awan</h1>
+  <p class="meta">Menengah · Google Earth Engine · sekitar 25 menit</p>
+
+  <h2>Tujuan</h2>
+  <p>Di akhir tutorial ini Anda punya satu peta area tergenang dan satu angka luasnya, dari dua scene Sentinel-1 pada tanggal berbeda. Yang dilatih di sini bukan rumus baru, melainkan kebiasaan yang wajib untuk data radar: memilih scene dengan orbit dan mode yang sama, memperlakukan nilai dalam desibel, dan menetapkan ambang secara sadar — bukan menebak.</p>
+
+  <div class="note"><b>Sebelum mulai:</b> kerjakan dulu <a href="/tutorial/ndvi-sentinel-2.html">tutorial NDVI Sentinel-2</a>. Semua mekanik dasar (<code>filterBounds</code>, <code>filterDate</code>, <code>reduceRegion</code>, ekspor) dipakai lagi di sini. Banjir adalah kasus kedua, bukan kasus pertama.</div>
+
+  <h2>Video</h2>
+  <div class="video video-file video-portrait">
+    <video controls preload="metadata" playsinline poster="../assets/video/banjir-sentinel-1.jpg"
+      aria-label="Video 60 detik: deteksi banjir Sentinel-1 di Aceh Tamiang dan Langsa">
+      <source src="../assets/video/banjir-sentinel-1.mp4" type="video/mp4">
+      Browser Anda tidak mendukung pemutar video. <a href="../assets/video/banjir-sentinel-1.mp4">Unduh videonya</a> (10 MB).
+    </video>
+  </div>
+  <p class="video-note">Video 60 detik: kenapa radar bisa melihat saat awan menutup, lalu selisih dua tanggal diubah menjadi peta banjir. Sentinel-1 VV, 10 November 2025 (sebelum) dan 28 November 2025 (puncak banjir), wilayah Aceh Tamiang–Langsa — data publik yang sama dengan yang dipakai tutorial ini.</p>
+
+  <h2>Kode lengkap</h2>
+  <p>Tempel seluruh blok ini ke editor Earth Engine, lalu klik <b>Run</b>. Semua angka di bawah sudah dijalankan pada data yang sama dengan video.</p>
+
+<pre><code>// 1. Area kajian: sekitar Kuala Simpang, Aceh Tamiang (± 149 km²)
+var area = ee.Geometry.Rectangle([97.985, 4.245, 98.095, 4.355]);
+
+// 2. Koleksi radar: mode IW, polarisasi VV, orbit descending
+var s1 = ee.ImageCollection('COPERNICUS/S1_GRD')
+  .filterBounds(area)
+  .filter(ee.Filter.eq('instrumentMode', 'IW'))
+  .filter(ee.Filter.listContains('transmitterReceiverPolarisation', 'VV'))
+  .filter(ee.Filter.eq('orbitProperties_pass', 'DESCENDING'))
+  .select(['VV']);
+
+// 3. Dua tanggal yang dibandingkan
+var sebelum = s1.filterDate('2025-11-08', '2025-11-12');
+var saat    = s1.filterDate('2025-11-26', '2025-11-30');
+
+print('Jumlah scene sebelum:', sebelum.size());
+print('Jumlah scene saat banjir:', saat.size());
+
+var imgSebelum = sebelum.mosaic().clip(area);
+var imgSaat    = saat.mosaic().clip(area);
+
+// 4. Selisih dalam desibel: air membuat VV turun tajam
+var selisih = imgSaat.subtract(imgSebelum).rename('dV');
+
+// 5. Ambang: turun lebih dari 4 dB dianggap tergenang
+var banjir = selisih.lt(-4).rename('banjir');
+
+// 6. Luas tergenang
+var luas = banjir.multiply(ee.Image.pixelArea()).divide(1e6); // km²
+var stat = luas.reduceRegion({
+  reducer: ee.Reducer.sum(),
+  geometry: area,
+  scale: 10,
+  maxPixels: 1e9,
+  bestEffort: true
+});
+print('Luas tergenang (km²):', stat);
+
+var fraksi = banjir.reduceRegion({
+  reducer: ee.Reducer.mean(),
+  geometry: area,
+  scale: 10,
+  maxPixels: 1e9,
+  bestEffort: true
+});
+print('Fraksi area kajian (%):', ee.Number(fraksi.get('banjir')).multiply(100));
+
+// 7. Tampilkan
+Map.centerObject(area, 12);
+Map.addLayer(imgSebelum, {min: -25, max: 0}, 'VV sebelum (10 Nov 2025)');
+Map.addLayer(imgSaat,    {min: -25, max: 0}, 'VV saat banjir (28 Nov 2025)');
+Map.addLayer(banjir.selfMask(), {palette: ['#1e88e5']}, 'Tergenang (ΔVV &lt; −4 dB)');
+
+// 8. Ekspor raster ke Drive (opsional)
+Export.image.toDrive({
+  image: banjir.toByte(),
+  description: 'banjir_aceh_tamiang_20251128',
+  region: area,
+  scale: 10,
+  maxPixels: 1e9
+});</code></pre>
+
+  <h2>Hasil yang saya dapat</h2>
+  <p>Dengan dua scene itu — satu scene per tanggal — selisih VV di bawah −4 dB menutupi <b>13,2% area kajian, sekitar 19,7 km² dari 149 km²</b>. Angka ini bergantung pada cakupan area dan pasangan scene; kalau Anda menggeser kotak <code>area</code> beberapa kilometer, hasilnya ikut berubah. Itu normal untuk analisis ambang tetap, dan justru alasan ambang harus dilaporkan bersama hasilnya.</p>
+
+  <h2>Kenapa langkahnya begitu</h2>
+
+  <h3>1. Radar tidak peduli awan</h3>
+  <p>Sentinel-1 memancarkan gelombang sendiri dan merekam pantulannya, jadi tidak terganggu tutupan awan yang biasanya membutakan Sentinel-2 saat banjir. Konsekuensinya: citra radar bukan foto. Yang Anda lihat adalah kekasaran permukaan. Air tenang memantulkan sinyal menjauh dari sensor, sehingga piksel air tampak gelap; bangunan, hutan, dan lahan terganggu tampak terang berbintik.</p>
+
+  <h3>2. Nilai VV dalam desibel, jadi selisih = rasio</h3>
+  <p>Band VV di <code>COPERNICUS/S1_GRD</code> sudah dalam dB. Mengurangkan dua citra berarti membandingkan rasio daya: −4 dB berarti sinyal pada tanggal kedua sekitar 40% dari sebelumnya. Karena itu Anda tidak perlu menghitung rasio sendiri, tetapi juga tidak boleh mencampur data linier dan dB dalam satu rumus.</p>
+
+  <h3>3. Orbit dan mode harus sama</h3>
+  <p>Sudut pandang mengubah nilai backscatter. Scene <i>descending</i> pada pagi hari dan <i>ascending</i> pada malam hari melihat sisi lereng yang berbeda; bangunan dan punggung bukit bisa berubah drastis tanpa ada air sama sekali. Karena itu filter <code>orbitProperties_pass</code> dan <code>instrumentMode</code> bukan formalitas.</p>
+
+  <h3>4. Satu scene per tanggal lebih aman</h3>
+  <p><code>mosaic()</code> pada beberapa scene mencampur tanggal berbeda dalam satu gambar, sehingga "sebelum" dan "saat" bisa tidak sepadan. Untuk kejadian cepat seperti banjir, pilih tanggal yang sama dan periksa jumlah scene dengan <code>print</code> — kalau jumlahnya lebih dari satu, cek dulu tanggal sebenarnya lewat properti <code>system:time_start</code>.</p>
+
+  <h3>5. Ambang 4 dB itu titik awal, bukan angka baku</h3>
+  <p>Ambang yang tepat bergantung pada jenis lahan, kelembapan tanah, dan sudut datang. Sawah yang memang digenangi air irigasi, tanah basah setelah hujan, dan gundukan pasir kering bisa ikut turun beberapa dB. Untuk pekerjaan serius, ambang ditentukan per wilayah dan divalidasi dengan data lapangan atau citra optik pada hari yang berdekatan.</p>
+
+  <h2>Cara memeriksa hasilnya tidak salah</h2>
+  <ul>
+    <li><b>Bandingkan dengan citra optik</b>: cari Sentinel-2 terdekat yang bebas awan. Kalau genangan di peta radar juga terlihat basah di optik, hasilnya masuk akal.</li>
+    <li><b>Periksa bentuk genangan</b>: air mengikuti dataran rendah, tanggul, dan alur sungai. Bercak acak berbentuk persegi biasanya sawah irigasi atau perubahan lahan, bukan banjir.</li>
+    <li><b>Buang air permanen</b>: sungai, danau, dan tambak sudah gelap sebelum banjir. Pakai masker air permanen (lihat bagian jebakan) supaya tidak ikut terhitung.</li>
+    <li><b>Uji kepekaan ambang</b>: jalankan lagi dengan −3 dB dan −5 dB. Kalau luasnya berubah drastis, kesimpulan Anda belum stabil.</li>
+    <li><b>Sebut cakupan</b>: "19,7 km² tergenang" tanpa menyebut luas area kajian menyesatkan pembaca.</li>
+  </ul>
+
+  <h2>Jebakan yang paling sering terjadi</h2>
+  <div class="warn">
+    <p><b>Tidak ada scene di rentang tanggal.</b> Sentinel-1 tidak merekam setiap hari di setiap tempat; ulang kunjungan 6–12 hari, dan area tertentu hanya punya satu orbit. Kalau <code>size()</code> nol, lebarkan tanggal ke ±5 hari sebelum memakai data lain.</p>
+  </div>
+  <div class="warn">
+    <p><b>Genangan sawah dan tambak ikut tertandai.</b> Tambak dan sawah irigasi memang berair sepanjang tahun. Tambahkan masker air permanen memakai <code>JRC/GSW1_4/GlobalSurfaceWater</code>, misalnya buang piksel dengan <code>occurrence</code> di atas 70%, atau pakai band <code>seasonality</code> untuk membuang badan air tetap.</p>
+  </div>
+  <div class="warn">
+    <p><b>Angka luas membengkak karena <code>scale</code>.</b> <code>reduceRegion</code> pada geometri kecil dengan <code>scale</code> 10 bisa kehabisan <code>maxPixels</code> dan mengembalikan <code>null</code>. Naikkan <code>maxPixels</code>, pakai <code>bestEffort: true</code>, atau hitung luas dari <code>pixelArea()</code> seperti pada kode di atas agar tidak bergantung pada proyeksi tampilan.</p>
+  </div>
+  <div class="warn">
+    <p><b>Memakai <code>COPERNICUS/S1_GRD_FLOAT</code> lalu mengira satuannya dB.</b> Koleksi itu dalam skala linier. Kalau memakainya, ubah dulu ke dB dengan <code>10 * log10()</code>, atau tetap di <code>S1_GRD</code> supaya konsisten.</p>
+  </div>
+  <div class="warn">
+    <p><b>Crossfade di video dikira data tambahan.</b> Animasi "sebelum → saat banjir" hanya transisi tampilan. Yang dihitung tetap dua citra asli; tidak ada piksel yang dibuat-buat di antaranya.</p>
+  </div>
+
+  <h2>Mau lebih rapi?</h2>
+  <p>Untuk laporan resmi, tambahkan tiga hal: filter <i>speckle</i> (<code>focal_median(50, 'circle', 'meters')</code>) sebelum menghitung selisih agar bintik radar tidak memecah genangan; validasi titik sampel acak terhadap citra optik atau lapangan; dan simpan juga citra selisihnya, bukan hanya masker biner — supaya ambang lain bisa diuji ulang tanpa mengunduh data baru.</p>
+
+  <div class="next">
+    <a class="btn primary" href="/tutorial/ndvi-sentinel-2.html">← Sebelumnya: NDVI Sentinel-2</a>
+    <a class="btn" href="/tutorial/ekspor-hasil.html">Ekspor hasil ke Drive</a>
+  </div>
+</div></article>
+
+<footer class="site"><div class="wrap">
+  <p>Ditulis oleh <a href="https://mohammadardha.ai.id" target="_blank" rel="noopener">Mohammad Ardha</a> · Pusat Riset Geoinformatika, BRIN</p>
+</div></footer>
+
+</body>
+</html>
