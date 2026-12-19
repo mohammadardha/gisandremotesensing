@@ -7,22 +7,36 @@
 <meta name="description" content="Tutorial NDVI Sentinel-2 di Google Earth Engine: filter citra, masking awan dengan QA60, komposit median, hitung NDVI, dan buat grafik bulanan. Kode siap tempel.">
 <link rel="canonical" href="https://gisandremotesensing.ai.id/tutorial/ndvi-sentinel-2.html">
 <link rel="stylesheet" href="/assets/style.css">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; upgrade-insecure-requests">
+<meta property="og:site_name" content="Belajar GIS &amp; Penginderaan Jauh">
+<meta property="og:locale" content="id_ID">
+<meta property="og:image" content="https://gisandremotesensing.ai.id/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="article">
+<meta property="og:title" content="NDVI Sentinel-2 di Earth Engine: dari citra mentah ke grafik">
+<meta property="og:description" content="Tutorial NDVI Sentinel-2 di Google Earth Engine: filter citra, masking awan dengan QA60, komposit median, hitung NDVI, dan buat grafik bulanan. Kode siap tempel.">
+<meta property="og:url" content="https://gisandremotesensing.ai.id/tutorial/ndvi-sentinel-2.html">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"TechArticle","headline":"NDVI Sentinel-2 di Earth Engine: dari citra mentah ke grafik","inLanguage":"id","author":{"@type":"Person","name":"Mohammad Ardha","url":"https://mohammadardha.ai.id"},"publisher":{"@type":"Person","name":"Mohammad Ardha"},"mainEntityOfPage":"https://gisandremotesensing.ai.id/tutorial/ndvi-sentinel-2.html"}
 </script>
 </head>
 <body>
+<a class="skip-link" href="#main">Lewati ke konten</a>
 
 <nav><div class="wrap">
   <a class="brand" href="/">GIS &amp; Remote Sensing</a>
   <ul>
     <li><a href="/#tutorial">Tutorial</a></li>
     <li><a href="/#mulai">Dari mana mulai</a></li>
-    <li><a href="https://mohammadardha.ai.id" target="_blank" rel="noopener">Situs penulis ↗</a></li>
+    <li><a href="https://mohammadardha.ai.id" target="_blank" rel="noopener noreferrer">Situs penulis ↗</a></li>
   </ul>
 </div></nav>
 
-<article class="article"><div class="wrap">
+<article class="article" id="main"><div class="wrap">
   <p class="crumb"><a href="/">Beranda</a> / Tutorial</p>
   <h1>NDVI Sentinel-2: dari citra mentah ke grafik</h1>
   <p class="meta">Pemula · Google Earth Engine · sekitar 20 menit</p>
@@ -95,7 +109,7 @@ print(ui.Chart.feature.byFeature(seri, 'bulan', ['ndvi'])
 
   <h2>Video</h2>
   <div class="video video-file video-portrait">
-    <video controls preload="metadata" playsinline poster="../assets/video/ndvi-sentinel-2.jpg"
+    <video controls preload="none" playsinline poster="../assets/video/ndvi-sentinel-2.jpg"
       aria-label="Video 60 detik: menghitung NDVI Sentinel-2 di Jakarta">
       <source src="../assets/video/ndvi-sentinel-2.mp4" type="video/mp4">
       Browser Anda tidak mendukung pemutar video. <a href="../assets/video/ndvi-sentinel-2.mp4">Unduh videonya</a> (10 MB).
@@ -152,7 +166,7 @@ print(ui.Chart.feature.byFeature(seri, 'bulan', ['ndvi'])
 </div></article>
 
 <footer class="site"><div class="wrap">
-  <p>Ditulis oleh <a href="https://mohammadardha.ai.id" target="_blank" rel="noopener">Mohammad Ardha</a> · Pusat Riset Geoinformatika, BRIN</p>
+  <p>Ditulis oleh <a href="https://mohammadardha.ai.id" target="_blank" rel="noopener noreferrer">Mohammad Ardha</a> · Pusat Riset Geoinformatika, BRIN</p>
 </div></footer>
 
 </body>
