@@ -158,3 +158,22 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
   a{color:#000;text-decoration:underline}
   .wrap{max-width:none;padding:0}
 }
+
+/* katalog tutorial */
+.page-head{padding:64px 0 8px}
+.page-head h1{font-size:clamp(36px,5vw,54px)}
+.page-head .lead{max-width:680px}
+.toc{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.grid.catalog{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}
+a.card{display:flex;flex-direction:column;color:var(--ink)}
+a.card:hover{text-decoration:none}
+a.card:hover h3{color:var(--accent)}
+.card-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.card-cta{margin-top:auto;padding-top:14px;font-weight:600;color:var(--accent);font-size:15px}
+.card.soon{background:#f7f6f2;border-style:dashed;cursor:default}
+.card.soon:hover{transform:none;box-shadow:none}
+.group-title{font-family:Fraunces,serif;font-size:22px;margin:34px 0 14px}
+.group-title:first-of-type{margin-top:6px}
+.tag.warn{border-left:0;padding:3px 10px;border-radius:99px;margin:0;font-size:12px}
+nav ul a[aria-current="page"]{color:var(--accent);font-weight:600}
+@media(max-width:760px){.page-head{padding:40px 0 8px}}
