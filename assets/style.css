@@ -177,3 +177,20 @@ a.card:hover h3{color:var(--accent)}
 .tag.warn{border-left:0;padding:3px 10px;border-radius:99px;margin:0;font-size:12px}
 nav ul a[aria-current="page"]{color:var(--accent);font-weight:600}
 @media(max-width:760px){.page-head{padding:40px 0 8px}}
+
+/* Menu HP: semua tautan terlihat, turun baris bila perlu */
+@media(max-width:760px){
+  html{scroll-padding-top:16px}
+  nav{position:static}
+  nav .wrap{height:auto;flex-direction:column;align-items:flex-start;gap:4px;padding-top:12px;padding-bottom:10px}
+  nav ul{flex-wrap:wrap;gap:0 18px;overflow:visible;white-space:normal;padding:0;font-size:15px}
+  nav ul a{display:inline-block;padding:6px 0}
+}
+
+/* Tombol salin kode */
+.kode{margin:16px 0;border-radius:12px;overflow:hidden;background:#111c22}
+.kode pre{margin:0;border-radius:0;padding-top:8px}
+.salin{display:block;margin:10px 12px 0 auto;font:600 13px/1.2 Inter,system-ui,sans-serif;color:#e8eef2;background:#22323b;border:1px solid #3b4b56;border-radius:7px;padding:8px 12px;cursor:pointer}
+.salin:hover{background:#2d414c}
+.salin:focus-visible{outline-color:#e8eef2}
+@media print{.salin{display:none}}
